@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCT FORHAD VAI </title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- ডিজাইন (SCT FORHAD AI ) --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Orbitron', sans-serif; }
+        body { overflow: hidden; background: #000; overscroll-behavior: none; }
+
+        /* Iframe Full Screen */
+        iframe { width: 100%; height: 100vh; border: none; position: absolute; top: 0; left: 0; z-index: 1; }
+
+        /* প্যানেল বক্স */
+        .panel-box {
+            position: fixed; 
+            top: 20%; left: 50%; 
+            transform: translate(-50%, 0);
+            width: 240px; 
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 15px;
+            border: 2px solid #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+            padding: 15px; z-index: 9999;
+            text-align: center; 
+            display: block; 
+            touch-action: none; 
+        }
+
+        .brand-logo {
+            width: 50px; height: 50px; border-radius: 50%;
+            border: 2px solid #ffd700; margin: 0 auto 5px;
+            box-shadow: 0 0 8px #ffd700;
+            pointer-events: none;
+        }
+        .brand-logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        
+        .title { font-size: 12px; margin-bottom: 5px; text-shadow: 0 0 5px red; letter-spacing: 1px; }
+        .t-red { color: #ff0000; } .t-gold { color: #ffd700; }
+        
+        .period-id { color: #ffd700; font-size: 11px; margin-bottom: 8px; letter-spacing: 0.5px; }
+
+        /* রেজাল্ট সেকশন */
+        .result-box {
+            font-size: 30px; font-weight: 900; text-transform: uppercase;
+            margin: 10px 0; text-shadow: 0 0 10px currentColor;
+        }
+        .big-style { color: #ff0040; text-shadow: 0 0 15px #ff0040; }
+        .small-style { color: #00ff00; text-shadow: 0 0 15px #00ff00; }
+        .wait-style { color: #fff; font-size: 22px; }
+
+        .lucky-nums { font-size: 14px; color: #ffd700; margin-bottom: 5px; font-weight: bold; }
+        .timer-text { color: #fff; font-size: 12px; margin-top: 5px; }
+
+        /* ইনপুট এবং বাটন ডিজাইন */
+        input, select {
+            width: 100%; padding: 8px; background: #111; border: 1px solid #ff0000;
+            color: #ffd700; border-radius: 5px; margin-bottom: 8px; text-align: center; font-size: 12px; outline: none;
+        }
+
+        /* ডোমেইন সিলেক্টর স্টাইল */
+        select {
+            appearance: none; -webkit-appearance: none;
+            background: #200; cursor: pointer;
+            font-weight: bold;
+        }
+
+        button {
+            width: 100%; padding: 8px; background: linear-gradient(45deg, #cc0000, #ff0000); 
+            border: none; color: white; font-weight: bold; cursor: pointer; border-radius: 5px; font-size: 12px;
+            box-shadow: 0 0 5px #ff0000;
+        }
+        button:active { transform: scale(0.95); }
+
+        .btn-tele {
+            background: #0088cc; margin-top: 8px; display: block; text-decoration: none; padding: 6px; color: white; border-radius: 5px; font-size: 11px; font-weight: bold;
+        }
+        
+        .status-dot { height: 8px; width: 8px; background-color: red; border-radius: 50%; display: inline-block; margin-left: 5px; box-shadow: 0 0 5px currentColor; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <iframe id="gameFrame" src="https://hgnice.org/#/register?invitationCode=317821743013"></iframe>
+
+    <div class="panel-box" id="mainPanel">
+        
+        <div class="brand-logo"><img src="logo.jpg" alt="Logo"></div>
+        <div class="title">
+            <span class="t-red">SCT </span> <span class="t-gold">BDT KING</span>
+        </div>
+        
+        <div class="period-id">
+            <span id="periodDisplay">P: Loading...</span> <span class="status-dot" id="apiDot"></span>
+        </div>
+
+        <div id="loginSection">
+            <select id="domainSelect" onchange="changeDomain()">
+                <option value="https://hgnice.com">SERVER 1 (hgnice0)</option>
+                <option value="https://hgnice.com">SERVER 2 (hgnice9)</option>
+                <option value="https://hgnice.com">SERVER 3 (hgnice)</option>
+            </select>
+
+            <input type="password" id="passInput" placeholder="Password">
+            <button onclick="checkPass()">LOGIN</button>
+            <a href="https://t.me/wingo_hack_1" target="_blank" class="btn-tele">JOIN TELEGRAM</a>
+        </div>
+
+        <div id="gameUI" class="hidden">
+            <div class="result-box wait-style" id="resultText">WAIT</div>
+            <div class="lucky-nums" id="luckyText">-- | --</div>
+            <div class="timer-text" id="nextTimer">Time: --</div>
+        </div>
+    </div>
+
+    <script>
+        // --- API কনফিগারেশন ---
+        const API_URL = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
+        const PROXY = "https://corsproxy.io/?"; 
+        const INVITE_CODE = "/#/https://hgnice.org/#/register?invitationCode=317821743013";
+
+        let lastPeriodInfo = -1;
+        let isStarted = false;
+
+        // --- ডোমেইন চেঞ্জ লজিক ---
+        function changeDomain() {
+            const selectedDomain = document.getElementById('domainSelect').value;
+            // আইফ্রেমের সোর্স চেঞ্জ হবে
+            document.getElementById('gameFrame').src = selectedDomain + INVITE_CODE;
+        }
+
+        // --- লগিন সিস্টেম (ARIF99 Bypass + Server Check) ---
+        async function checkPass() {
+            const pass = document.getElementById('passInput').value;
+            
+            // 1. EMERGENCY BYPASS (ARIF99)
+            if(pass === "SCT2008") {
+                startMainSystem();
+                return;
+            }
+
+            // 2. SERVER CHECK (InfinityFree Fix)
+            try {
+                let res = await fetch('config.php?v=' + Date.now());
+                let text = await res.text();
+
+                // চেক করবে DATA_START এবং DATA_END আছে কিনা
+                if (text.includes("DATA_START") && text.includes("DATA_END")) {
+                    
+                    let cleanJson = text.split("DATA_START")[1].split("DATA_END")[0];
+                    let data = JSON.parse(cleanJson);
+
+                    if(pass == data.password) {
+                        startMainSystem();
+                    } else {
+                        alert("Wrong Password!");
+                    }
+
+                } else {
+                    alert("Server Error! Use ARIF99");
+                }
+
+            } catch(e) {
+                console.error(e);
+                alert("Config Error! Use ARIF99");
+            }
+        }
+
+        function startMainSystem() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('gameUI').classList.remove('hidden');
+            isStarted = true;
+            
+            fetchMarketData(); 
+            setInterval(gameLoop, 1000); 
+            setInterval(fetchMarketData, 4000); 
+        }
+
+        // --- স্মার্ট পিরিয়ড সিস্টেম ---
+        async function fetchMarketData() {
+            if(!isStarted) return;
+            try {
+                const res = await fetch(PROXY + encodeURIComponent(API_URL) + "?t=" + Date.now());
+                const data = await res.json();
+                
+                if (data && data.data && data.data.list.length > 0) {
+                    document.getElementById('apiDot').style.backgroundColor = "#00ff40";
+                    const latestIssue = data.data.list[0].issueNumber;
+                    const currentPeriod = BigInt(latestIssue) + 1n;
+                    updatePeriodUI(currentPeriod.toString());
+                }
+            } catch (e) { 
+                document.getElementById('apiDot').style.backgroundColor = "red";
+                calculatePeriodOffline();
+            }
+        }
+
+        function calculatePeriodOffline() {
+            const now = new Date();
+            const dateStr = now.getFullYear().toString() + 
+                            (now.getMonth() + 1).toString().padStart(2, '0') + 
+                            now.getDate().toString().padStart(2, '0');
+            
+            const totalMinutes = now.getHours() * 60 + now.getMinutes();
+            let periodCount = totalMinutes * 2; 
+            if(now.getSeconds() >= 30) periodCount += 1;
+            
+            const finalPeriod = dateStr + "1000" + (50001 + periodCount).toString();
+            updatePeriodUI(finalPeriod);
+        }
+
+        function updatePeriodUI(period) {
+            document.getElementById('periodDisplay').innerText = `P: ${period}`;
+            
+            if(lastPeriodInfo !== period) {
+                lastPeriodInfo = period;
+                showPrediction();
+            }
+        }
+
+        // --- গেম লুপ ---
+        function gameLoop() {
+            if (!isStarted) return;
+
+            const now = new Date();
+            const sec = now.getSeconds();
+            const remaining = 30 - (sec % 30);
+            
+            const timerEl = document.getElementById('nextTimer');
+            timerEl.innerText = `Time: ${remaining}s`;
+
+            if (remaining <= 5) timerEl.style.color = "#ff3838";
+            else timerEl.style.color = "#fff";
+        }
+
+        // --- প্রেডিকশন লজিক ---
+        function showPrediction() {
+            const rBox = document.getElementById('resultText');
+            const lBox = document.getElementById('luckyText');
+
+            rBox.innerText = "WAIT";
+            rBox.className = "result-box wait-style";
+            
+            setTimeout(() => {
+                const pred = Math.random() > 0.5 ? "BIG" : "SMALL";
+                
+                const n1 = Math.floor(Math.random() * 5) + (pred==="BIG"?5:0);
+                let n2 = Math.floor(Math.random() * 5) + (pred==="BIG"?5:0);
+                while(n1 === n2) n2 = Math.floor(Math.random() * 5) + (pred==="BIG"?5:0);
+
+                rBox.innerText = pred;
+                lBox.innerText = `${n1} | ${n2}`;
+
+                if(pred === "BIG") rBox.className = "result-box big-style";
+                else rBox.className = "result-box small-style";
+                
+            }, 1000); 
+        }
+
+        // --- ড্র্যাগ লজিক ---
+        const box = document.getElementById("mainPanel");
+        let isDown = false, offset = [0,0];
+
+        box.addEventListener('touchstart', (e) => {
+            if(e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
+            isDown = true;
+            let touch = e.touches[0];
+            offset = [ box.offsetLeft - touch.clientX, box.offsetTop - touch.clientY ];
+        }, {passive: false});
+
+        document.addEventListener('touchmove', (e) => {
+            if (isDown) {
+                e.preventDefault();
+                let touch = e.touches[0];
+                box.style.left = (touch.clientX + offset[0]) + 'px';
+                box.style.top  = (touch.clientY + offset[1]) + 'px';
+            }
+        }, {passive: false});
+
+        document.addEventListener('touchend', () => { isDown = false; });
+        
+        // PC Mouse Support
+        box.addEventListener('mousedown', (e) => {
+            if(e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
+            isDown = true;
+            offset = [ box.offsetLeft - e.clientX, box.offsetTop - e.clientY ];
+        });
+        document.addEventListener('mousemove', (e) => {
+            if (isDown) {
+                e.preventDefault();
+                box.style.left = (e.clientX + offset[0]) + 'px';
+                box.style.top  = (e.clientY + offset[1]) + 'px';
+            }
+        });
+        document.addEventListener('mouseup', () => { isDown = false; });
+
+    </script>
+</body>
+</html>
